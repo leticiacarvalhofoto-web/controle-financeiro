@@ -74,3 +74,29 @@ describe('backup completo', () => {
     expect(await db.categories.count()).toBe(21);
   });
 });
+
+describe('categorias v2: sem Presentes, Açougue depois de Mercado', () => {
+  it('instalação nova já vem com a lista nova', async () => {
+    await ensureSeed();
+    const outs = (await db.categories.orderBy('order').toArray()).filter(c => c.type === 'out');
+    expect(outs.slice(0, 3).map(c => c.name)).toEqual(['Despesas estúdio', 'Mercado', 'Açougue']);
+    expect(outs.find(c => c.name === 'Presentes')).toBeUndefined();
+    expect(outs).toHaveLength(16);
+  });
+  it('quem já tinha a lista antiga recebe a mudança; Presentes usada fica escondida, sem perder lançamentos', async () => {
+    const old = (await import('./seed')).legacyCategoriesV1();
+    await db.categories.bulkAdd(old);
+    await addEntry({ type: 'out', amount: 5000, categoryId: 'presentes', date: '2026-12-01' });
+    await ensureSeed();
+    await ensureSeed();
+    const outs = (await db.categories.orderBy('order').toArray()).filter(c => c.type === 'out');
+    expect(outs.slice(0, 3).map(c => c.name)).toEqual(['Despesas estúdio', 'Mercado', 'Açougue']);
+    expect((await db.categories.get('presentes'))?.hidden).toBe(true);
+    expect(await db.entries.count()).toBe(1);
+  });
+  it('Presentes sem uso é apagada', async () => {
+    await db.categories.bulkAdd((await import('./seed')).legacyCategoriesV1());
+    await ensureSeed();
+    expect(await db.categories.get('presentes')).toBeUndefined();
+  });
+});
