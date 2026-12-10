@@ -78,7 +78,7 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
 .item .s { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .item .amt { font-weight: 600; white-space: nowrap; }
 .item .grow { flex: 1; min-width: 0; }
-.item .grow > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .grow > .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Chips de filtro */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
@@ -131,8 +131,8 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
 .type-toggle button.on.out { background: var(--out-soft); color: #b0543f; }
 .type-toggle button.on.in { background: var(--in-soft); color: #3f7a4f; }
 .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.cat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 16px; background: var(--card); font-size: 11.5px; line-height: 1.2; text-align: center; min-height: 76px; border: 2px solid transparent; }
-.cat .e { font-size: 24px; }
+.cat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 14px; background: var(--card); font-size: 11px; line-height: 1.15; text-align: center; min-height: 64px; border: 2px solid transparent; }
+.cat .e { font-size: 21px; }
 .cat.on { border-color: var(--ink); }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); padding: 12px 14px; min-height: 52px; }
 .fields { border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); margin: 14px 0; }

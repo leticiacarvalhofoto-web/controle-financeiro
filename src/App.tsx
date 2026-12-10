@@ -23,7 +23,8 @@ interface Toast { msg: string; undo?: () => void }
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('dash');
-  const [sheet, setSheet] = useState<SheetState>(null);
+  const [sheet, setSheetRaw] = useState<SheetState>(null);
+  const setSheet = (s: SheetState) => { if (s) setToast(null); setSheetRaw(s); };
   const [filter, setFilter] = useState<ListFilter>({ categoryIds: [] });
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<number>();
