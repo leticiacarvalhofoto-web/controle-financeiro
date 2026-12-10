@@ -52,13 +52,13 @@ export async function deleteRecurring(id: string): Promise<void> {
   await db.recurrings.delete(id);
 }
 
-/** Registra o pagamento do vencimento mais antigo e avança para o próximo. */
-export async function markPaid(recId: string, amount: number): Promise<Entry> {
+/** Registra o pagamento do vencimento mais antigo (lançado no dia em que foi pago) e avança para o próximo. */
+export async function markPaid(recId: string, amount: number, paidOn: string): Promise<Entry> {
   return db.transaction('rw', db.recurrings, db.entries, async () => {
     const rec = await db.recurrings.get(recId);
     if (!rec) throw new Error('Recorrente não encontrada');
     const entry: Entry = {
-      id: newId(), type: rec.type, amount, categoryId: rec.categoryId, date: rec.nextDue,
+      id: newId(), type: rec.type, amount, categoryId: rec.categoryId, date: paidOn,
       note: rec.note || undefined, recurringId: rec.id, createdAt: Date.now(),
     };
     await db.entries.add(entry);

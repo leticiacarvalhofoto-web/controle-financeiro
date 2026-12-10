@@ -3,38 +3,34 @@ import type { Category, EntryType } from '../domain/types';
 import { exportBackup, parseBackup, toCSV } from '../domain/backup';
 import { formatDate, todayISO } from '../domain/dates';
 import { createCategory, exportAll, importAll, saveCategory } from '../db/actions';
+import { shareFile } from '../lib/share';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { setSetting } from '../db/db';
 import { Switch } from '../components/Switch';
 
 const NEW_COLORS = ['#b8a1d9', '#9cc5a1', '#f2b880', '#a3c4dc', '#f0a6c4', '#8fb9b5', '#e9a98b'];
-
-async function shareOrDownload(name: string, content: string, mime: string) {
-  const file = new File([content], name, { type: mime });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.canShare?.({ files: [file] })) {
-    try { await nav.share({ files: [file], title: name }); return true; }
-    catch (e) { if ((e as Error).name === 'AbortError') return false; }
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  return true;
-}
 
 export function Settings({ categories, lastBackup, onDone }: { categories: Category[]; lastBackup?: string; onDone: (msg: string) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [catType, setCatType] = useState<EntryType>('out');
 
+  // Dados já carregados, para o compartilhamento abrir direto no toque (exigência do iOS).
+  const data = useLiveQuery(exportAll, []);
+  const SHARE_FAIL = 'Não foi possível abrir o compartilhamento. Tente de novo.';
+
   async function doBackup() {
-    const data = await exportAll();
-    const ok = await shareOrDownload(`financas-backup-${todayISO()}.json`, exportBackup(data), 'application/json');
-    if (ok) { await setSetting('lastBackup', todayISO()); onDone('Backup criado'); }
+    if (!data) return;
+    setError('');
+    const r = await shareFile(`financas-backup-${todayISO()}.json`, exportBackup(data), 'application/json');
+    if (r === 'shared' || r === 'downloaded') { await setSetting('lastBackup', todayISO()); onDone('Backup criado'); }
+    else if (r === 'failed') setError(SHARE_FAIL);
   }
   async function doCSV() {
-    const data = await exportAll();
-    await shareOrDownload(`financas-${todayISO()}.csv`, '﻿' + toCSV(data.entries, data.categories), 'text/csv');
+    if (!data) return;
+    setError('');
+    const r = await shareFile(`financas-${todayISO()}.csv`, '\ufeff' + toCSV(data.entries, data.categories), 'text/csv');
+    if (r === 'failed') setError(SHARE_FAIL);
   }
   async function doImport(file: File) {
     setError('');
@@ -69,7 +65,7 @@ export function Settings({ categories, lastBackup, onDone }: { categories: Categ
           Seus dados ficam só neste iPhone. Salve um backup no app Arquivos ou no iCloud Drive de vez em quando.
           {lastBackup ? ` Último backup: ${formatDate(lastBackup)}.` : ' Nenhum backup feito ainda.'}
         </p>
-        <button className="btn" onClick={doBackup}>Fazer backup</button>
+        <button className="btn" disabled={!data} onClick={doBackup}>Fazer backup</button>
         <button className="btn soft" onClick={() => fileRef.current?.click()}>Restaurar backup</button>
         <button className="btn soft" onClick={doCSV}>Exportar planilha (CSV)</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void doImport(f); e.target.value = ''; }} />

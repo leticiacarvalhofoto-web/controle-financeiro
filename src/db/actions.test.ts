@@ -38,8 +38,8 @@ describe('recorrentes', () => {
     });
     expect(r.nextDue).toBe('2026-12-15');
     expect(await db.entries.count()).toBe(0);
-    const entry = await markPaid(r.id, 155000);
-    expect(entry).toMatchObject({ type: 'out', amount: 155000, date: '2026-12-15', recurringId: r.id, note: 'Aluguel' });
+    const entry = await markPaid(r.id, 155000, '2026-12-11');
+    expect(entry).toMatchObject({ type: 'out', amount: 155000, date: '2026-12-11', recurringId: r.id, note: 'Aluguel' });
     expect((await db.recurrings.get(r.id))?.nextDue).toBe('2027-01-15');
     expect((await db.recurrings.get(r.id))?.amount).toBe(150000);
   });

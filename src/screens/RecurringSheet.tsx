@@ -5,6 +5,8 @@ import { centsToInput, parseMoney } from '../domain/money';
 import type { Category, Frequency, Recurring } from '../domain/types';
 import { deleteRecurring, updateRecurring } from '../db/actions';
 import { FREQ_LABEL } from './EntryForm';
+import { recurringChanges } from '../domain/recurringEdit';
+import { todayISO } from '../domain/dates';
 
 export function RecurringSheet({ rec, categories, onClose, onDone }: {
   rec: Recurring; categories: Category[]; onClose: () => void; onDone: (msg: string) => void;
@@ -21,11 +23,7 @@ export function RecurringSheet({ rec, categories, onClose, onDone }: {
 
   async function save() {
     if (cents === null || !nextDue) return;
-    const [, m, d] = nextDue.split('-').map(Number);
-    await updateRecurring(rec.id, {
-      amount: cents, note: note.trim(), categoryId, frequency, nextDue, paused,
-      anchorDay: d, anchorMonth: frequency === 'yearly' ? m : undefined, endDate: endDate || undefined,
-    });
+    await updateRecurring(rec.id, recurringChanges(rec, { amount: cents, note, categoryId, frequency, nextDue, endDate, paused }, todayISO()));
     onClose();
     onDone('Recorrente atualizada');
   }

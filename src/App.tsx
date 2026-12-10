@@ -9,7 +9,8 @@ import { PaySheet } from './screens/PaySheet';
 import { RecurringSheet } from './screens/RecurringSheet';
 import { useCategories, useEntries, useRecurrings, useSetting } from './db/hooks';
 import { ensureSeed } from './db/seed';
-import { addDays, todayISO } from './domain/dates';
+import { addDays } from './domain/dates';
+import { useToday } from './lib/useToday';
 import { collectDues } from './domain/recurrence';
 import type { Entry, Recurring } from './domain/types';
 
@@ -35,7 +36,7 @@ export default function App() {
   const entries = useEntries();
   const recurrings = useRecurrings();
   const lastBackup = useSetting<string>('lastBackup');
-  const today = todayISO();
+  const today = useToday();
   const catById = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
   const { dues, overdue } = useMemo(() => collectDues(recurrings, today, 7), [recurrings, today]);
   const showBackupNotice = entries.length >= 5 && (!lastBackup || lastBackup < addDays(today, -30));
@@ -52,6 +53,7 @@ export default function App() {
     <div className="app">
       {tab === 'dash' && (
         <Dashboard
+          key={today}
           entries={entries} catById={catById} dues={dues} today={today} showBackupNotice={showBackupNotice}
           onPay={rec => setSheet({ kind: 'pay', rec })}
           onOpenCategory={(id, range, label) => { setFilter({ categoryIds: [id], range, rangeLabel: label }); setTab('list'); }}
