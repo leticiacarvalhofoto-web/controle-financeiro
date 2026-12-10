@@ -1,0 +1,46 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { db, resetDb } from './db';
+import { ensureSeed } from './seed';
+import { addEntry, deleteEntry, restoreEntry, addRecurring, markPaid, updateEntry } from './actions';
+
+beforeEach(async () => { await resetDb(); });
+
+describe('seed', () => {
+  it('cria categorias uma vez só, com Despesas estúdio fixa no topo', async () => {
+    await ensureSeed();
+    await ensureSeed();
+    const cats = await db.categories.orderBy('order').toArray();
+    const outs = cats.filter(c => c.type === 'out');
+    expect(outs[0].name).toBe('Despesas estúdio');
+    expect(outs[0].fixed).toBe(true);
+    expect(outs).toHaveLength(16);
+    expect(cats.filter(c => c.type === 'in')).toHaveLength(5);
+  });
+});
+
+describe('lançamentos', () => {
+  it('adiciona, edita, apaga e desfaz', async () => {
+    const e = await addEntry({ type: 'out', amount: 1250, categoryId: 'mercado', date: '2026-12-10' });
+    await updateEntry(e.id, { amount: 1300 });
+    expect((await db.entries.get(e.id))?.amount).toBe(1300);
+    const removed = await deleteEntry(e.id);
+    expect(await db.entries.count()).toBe(0);
+    await restoreEntry(removed!);
+    expect(await db.entries.count()).toBe(1);
+  });
+});
+
+describe('recorrentes', () => {
+  it('não vira lançamento antes de pagar; Paguei cria saída e avança o mês', async () => {
+    const r = await addRecurring({
+      type: 'out', amount: 150000, categoryId: 'moradia', note: 'Aluguel',
+      frequency: 'monthly', anchorDay: 15, start: '2026-12-10',
+    });
+    expect(r.nextDue).toBe('2026-12-15');
+    expect(await db.entries.count()).toBe(0);
+    const entry = await markPaid(r.id, 155000);
+    expect(entry).toMatchObject({ type: 'out', amount: 155000, date: '2026-12-15', recurringId: r.id, note: 'Aluguel' });
+    expect((await db.recurrings.get(r.id))?.nextDue).toBe('2027-01-15');
+    expect((await db.recurrings.get(r.id))?.amount).toBe(150000);
+  });
+});
