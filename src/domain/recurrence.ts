@@ -39,3 +39,15 @@ export function pendingDues(rec: Recurring, today: string, horizonDays: number):
   }
   return out;
 }
+
+export interface DueItem { rec: Recurring; due: string; status: DueStatus; payable: boolean }
+
+/** Junta os vencimentos de todas as recorrentes, por data. Só o mais antigo de cada uma pode ser pago. */
+export function collectDues(recs: Recurring[], today: string, horizonDays: number): { dues: DueItem[]; overdue: number } {
+  const dues: DueItem[] = [];
+  for (const rec of recs) {
+    pendingDues(rec, today, horizonDays).forEach((d, i) => dues.push({ rec, ...d, payable: i === 0 }));
+  }
+  dues.sort((a, b) => (a.due === b.due ? a.rec.id.localeCompare(b.rec.id) : a.due < b.due ? -1 : 1));
+  return { dues, overdue: dues.filter(d => d.status === 'overdue').length };
+}

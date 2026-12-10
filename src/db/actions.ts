@@ -1,4 +1,5 @@
 import { db, newId } from './db';
+import type { BackupData } from '../domain/backup';
 import { advanceDue, firstDue } from '../domain/recurrence';
 import type { Category, Entry, EntryType, Frequency, Recurring } from '../domain/types';
 
@@ -81,4 +82,36 @@ export async function createCategory(name: string, type: EntryType, emoji: strin
   const cat: Category = { id: newId(), name, type, emoji, color, hidden: false, order: Math.max(0, ...max.map(c => c.order)) + 1 };
   await db.categories.add(cat);
   return cat;
+}
+
+/** Recorrente cujo primeiro pagamento já aconteceu na data do formulário. */
+export async function addPaidRecurring(input: NewRecurring): Promise<{ rec: Recurring; entry: Entry }> {
+  return db.transaction('rw', db.recurrings, db.entries, async () => {
+    const { start, ...rest } = input;
+    const rec: Recurring = {
+      ...rest, id: newId(), paused: false, createdAt: Date.now(),
+      nextDue: advanceDue(start, input.frequency, input.anchorDay, input.anchorMonth),
+    };
+    await db.recurrings.add(rec);
+    const entry = await addEntry({
+      type: input.type, amount: input.amount, categoryId: input.categoryId, date: start,
+      note: input.note || undefined, recurringId: rec.id,
+    });
+    return { rec, entry };
+  });
+}
+
+export async function exportAll(): Promise<BackupData> {
+  const [categories, entries, recurrings] = await Promise.all([db.categories.toArray(), db.entries.toArray(), db.recurrings.toArray()]);
+  return { categories, entries, recurrings };
+}
+
+/** Substitui todos os dados pelos do backup (já validado por parseBackup). */
+export async function importAll(data: BackupData): Promise<void> {
+  await db.transaction('rw', db.categories, db.entries, db.recurrings, async () => {
+    await Promise.all([db.categories.clear(), db.entries.clear(), db.recurrings.clear()]);
+    await db.categories.bulkAdd(data.categories);
+    await db.entries.bulkAdd(data.entries);
+    await db.recurrings.bulkAdd(data.recurrings);
+  });
 }

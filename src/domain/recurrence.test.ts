@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { advanceDue, firstDue, pendingDues } from './recurrence';
+import { advanceDue, firstDue, pendingDues, collectDues } from './recurrence';
 import type { Recurring } from './types';
 
 const base: Recurring = {
@@ -50,4 +50,16 @@ describe('pendingDues', () => {
     expect(pendingDues({ ...base, nextDue: '2026-12-01', paused: true }, '2026-12-10', 7)).toEqual([]));
   it('para no fim', () =>
     expect(pendingDues({ ...base, anchorDay: 1, nextDue: '2026-11-01', endDate: '2026-11-30' }, '2026-12-10', 7)).toHaveLength(1));
+});
+
+describe('collectDues', () => {
+  it('ordena por data, só o mais antigo de cada recorrente pode ser pago, conta atrasadas', () => {
+    const a = { ...base, id: 'a', anchorDay: 10, nextDue: '2026-11-10' };
+    const b = { ...base, id: 'b', anchorDay: 12, nextDue: '2026-12-12' };
+    const { dues, overdue } = collectDues([a, b], '2026-12-10', 7);
+    expect(dues.map(d => [d.rec.id, d.due, d.payable])).toEqual([
+      ['a', '2026-11-10', true], ['a', '2026-12-10', false], ['b', '2026-12-12', true],
+    ]);
+    expect(overdue).toBe(1);
+  });
 });

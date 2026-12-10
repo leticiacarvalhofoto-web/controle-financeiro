@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db, resetDb } from './db';
 import { ensureSeed } from './seed';
-import { addEntry, deleteEntry, restoreEntry, addRecurring, markPaid, updateEntry } from './actions';
+import { addEntry, deleteEntry, restoreEntry, addRecurring, addPaidRecurring, markPaid, updateEntry, exportAll, importAll } from './actions';
 
 beforeEach(async () => { await resetDb(); });
 
@@ -42,5 +42,35 @@ describe('recorrentes', () => {
     expect(entry).toMatchObject({ type: 'out', amount: 155000, date: '2026-12-15', recurringId: r.id, note: 'Aluguel' });
     expect((await db.recurrings.get(r.id))?.nextDue).toBe('2027-01-15');
     expect((await db.recurrings.get(r.id))?.amount).toBe(150000);
+  });
+});
+
+describe('recorrente lançada já paga', () => {
+  it('cria o lançamento de hoje e o próximo vencimento no mês seguinte', async () => {
+    const { rec, entry } = await addPaidRecurring({
+      type: 'out', amount: 4990, categoryId: 'assinaturas', note: 'Streaming',
+      frequency: 'monthly', anchorDay: 10, start: '2026-12-10',
+    });
+    expect(entry.date).toBe('2026-12-10');
+    expect(entry.recurringId).toBe(rec.id);
+    expect(rec.nextDue).toBe('2027-01-10');
+  });
+  it('semanal avança 7 dias', async () => {
+    const { rec } = await addPaidRecurring({
+      type: 'out', amount: 2000, categoryId: 'lazer', note: '', frequency: 'weekly', anchorDay: 10, start: '2026-12-10',
+    });
+    expect(rec.nextDue).toBe('2026-12-17');
+  });
+});
+
+describe('backup completo', () => {
+  it('importar substitui tudo pelo conteúdo do arquivo', async () => {
+    await ensureSeed();
+    await addEntry({ type: 'out', amount: 100, categoryId: 'mercado', date: '2026-12-01' });
+    const data = await exportAll();
+    await addEntry({ type: 'out', amount: 200, categoryId: 'lazer', date: '2026-12-02' });
+    await importAll(data);
+    expect(await db.entries.count()).toBe(1);
+    expect(await db.categories.count()).toBe(21);
   });
 });

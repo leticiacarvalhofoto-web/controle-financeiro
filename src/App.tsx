@@ -1,0 +1,90 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { TabBar, type Tab } from './components/TabBar';
+import { Dashboard } from './screens/Dashboard';
+import { Entries, type ListFilter } from './screens/Entries';
+import { Recurrings } from './screens/Recurrings';
+import { Settings } from './screens/Settings';
+import { EntryForm } from './screens/EntryForm';
+import { PaySheet } from './screens/PaySheet';
+import { RecurringSheet } from './screens/RecurringSheet';
+import { useCategories, useEntries, useRecurrings, useSetting } from './db/hooks';
+import { ensureSeed } from './db/seed';
+import { addDays, todayISO } from './domain/dates';
+import { collectDues } from './domain/recurrence';
+import type { Entry, Recurring } from './domain/types';
+
+type SheetState =
+  | { kind: 'entry'; entry?: Entry; recurring?: boolean }
+  | { kind: 'pay'; rec: Recurring }
+  | { kind: 'rec'; rec: Recurring }
+  | null;
+
+interface Toast { msg: string; undo?: () => void }
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>('dash');
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const [filter, setFilter] = useState<ListFilter>({ categoryIds: [] });
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastTimer = useRef<number>();
+
+  useEffect(() => { void ensureSeed(); }, []);
+
+  const categories = useCategories();
+  const entries = useEntries();
+  const recurrings = useRecurrings();
+  const lastBackup = useSetting<string>('lastBackup');
+  const today = todayISO();
+  const catById = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
+  const { dues, overdue } = useMemo(() => collectDues(recurrings, today, 7), [recurrings, today]);
+  const showBackupNotice = entries.length >= 5 && (!lastBackup || lastBackup < addDays(today, -30));
+
+  function notify(msg: string, undo?: () => void) {
+    window.clearTimeout(toastTimer.current);
+    setToast({ msg, undo });
+    toastTimer.current = window.setTimeout(() => setToast(null), 4000);
+  }
+
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+
+  return (
+    <div className="app">
+      {tab === 'dash' && (
+        <Dashboard
+          entries={entries} catById={catById} dues={dues} today={today} showBackupNotice={showBackupNotice}
+          onPay={rec => setSheet({ kind: 'pay', rec })}
+          onOpenCategory={(id, range, label) => { setFilter({ categoryIds: [id], range, rangeLabel: label }); setTab('list'); }}
+          onGoSettings={() => setTab('settings')}
+        />
+      )}
+      {tab === 'list' && (
+        <Entries entries={entries} categories={categories} catById={catById} today={today}
+          filter={filter} onFilter={setFilter} onEdit={entry => setSheet({ kind: 'entry', entry })} />
+      )}
+      {tab === 'rec' && (
+        <Recurrings recurrings={recurrings} catById={catById} today={today}
+          onEdit={rec => setSheet({ kind: 'rec', rec })} onPay={rec => setSheet({ kind: 'pay', rec })}
+          onNew={() => setSheet({ kind: 'entry', recurring: true })} />
+      )}
+      {tab === 'settings' && <Settings categories={categories} lastBackup={lastBackup} onDone={notify} />}
+
+      <TabBar tab={tab} onTab={setTab} onAdd={() => setSheet({ kind: 'entry' })} overdue={overdue} />
+
+      {sheet?.kind === 'entry' && (
+        <EntryForm categories={categories} entry={sheet.entry} startRecurring={sheet.recurring} onClose={() => setSheet(null)} onDone={notify} />
+      )}
+      {sheet?.kind === 'pay' && (
+        <PaySheet rec={sheet.rec} cat={catById.get(sheet.rec.categoryId)} onClose={() => setSheet(null)} onDone={notify} />
+      )}
+      {sheet?.kind === 'rec' && (
+        <RecurringSheet rec={sheet.rec} categories={categories} onClose={() => setSheet(null)} onDone={notify} />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <span style={{ flex: 1 }}>{toast.msg}</span>
+          {toast.undo && <button onClick={() => { toast.undo!(); setToast(null); }}>Desfazer</button>}
+        </div>
+      )}
+    </div>
+  );
+}
