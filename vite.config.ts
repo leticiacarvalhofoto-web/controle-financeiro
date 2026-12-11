@@ -8,6 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: { navigateFallbackDenylist: [/\/lembretes\//], globIgnores: ['lembretes/**'] },
       includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: 'Controle Financeiro',
