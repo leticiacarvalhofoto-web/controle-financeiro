@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Compromissos">
+<meta name="author" content="Renon Martins">
+<link rel="apple-touch-icon" href="icone.png">
+<title>Compromissos · Lembretes do Renon</title>
+<style>
+  :root {
+    --fundo: #1b1a18; --cartao: #262420; --cartao2: #2e2b27; --texto: #f1ece4; --suave: #b3aa9c;
+    --verde: #8fd1bf; --laranja: #f0b07a; --lilas: #b9b2e6; --linha: #2e2b27;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto); font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); min-height: 100vh; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 18px 120px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .data { font-size: 13px; color: var(--suave); font-weight: 500; }
+  h1 { margin: 2px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .atualizar { background: var(--cartao); border: 0; color: var(--suave); width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+  .abas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--cartao); padding: 4px; border-radius: 14px; margin: 16px 0 14px; }
+  .abas button { height: 40px; border: 0; border-radius: 11px; background: transparent; color: var(--suave); font-size: 15px; font-weight: 600; font-family: inherit; }
+  .abas button.ativa { background: var(--texto); color: var(--fundo); }
+  .resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .card-n { border-radius: 14px; padding: 12px; }
+  .card-n b { display: block; font-size: 22px; }
+  .card-n span { font-size: 12px; }
+  .n1 { background: #2c2420; } .n1 b { color: var(--laranja); } .n1 span { color: #d9c6b4; }
+  .n2 { background: #222a27; } .n2 b { color: var(--verde); } .n2 span { color: #bfd3cc; }
+  .n3 { background: #25242a; } .n3 b { color: var(--lilas); } .n3 span { color: #c9c5dc; }
+  .filtro { display: flex; gap: 8px; margin-bottom: 10px; }
+  .filtro button { height: 36px; padding: 0 16px; border-radius: 18px; border: 0; background: var(--cartao); color: #d6cec2; font-size: 14px; font-weight: 600; font-family: inherit; }
+  .filtro button.ativa { background: var(--texto); color: var(--fundo); }
+  .grupo { margin: 16px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .item { background: var(--cartao); border-radius: 16px; padding: 12px 10px 12px 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .check { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 2px solid #5f584f; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .check.on { background: var(--verde); border-color: var(--verde); }
+  .corpo { flex: 1; min-width: 0; }
+  .titulo { font-size: 15px; font-weight: 500; line-height: 1.3; word-wrap: break-word; }
+  .feito .titulo { color: #8f877c; text-decoration: line-through; }
+  .meta { font-size: 12px; color: var(--suave); margin-top: 3px; }
+  .apagar { width: 36px; height: 36px; flex: none; border: 0; background: transparent; color: #7d756a; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .barra { height: 6px; background: #3a3631; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .barra i { display: block; height: 100%; border-radius: 3px; }
+  .selo { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; margin-left: 6px; }
+  .vazio { text-align: center; color: var(--suave); padding: 40px 0; font-size: 14px; }
+  .novo { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(27,26,24,0.96); border-top: 1px solid var(--linha); padding: 10px 18px calc(12px + env(safe-area-inset-bottom)); }
+  .novo form { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .linha { display: flex; gap: 8px; }
+  input, select { background: var(--cartao); border: 1px solid transparent; color: var(--texto); font-size: 16px; font-family: inherit; border-radius: 12px; height: 44px; padding: 0 12px; min-width: 0; color-scheme: dark; }
+  input:focus, select:focus { outline: none; border-color: #4d6b63; }
+  .grande { flex: 1; }
+  .mais { width: 48px; height: 44px; flex: none; border: 0; border-radius: 12px; background: var(--verde); display: flex; align-items: center; justify-content: center; }
+  .dica { font-size: 12px; color: var(--suave); min-height: 15px; }
+  .aviso { background: #3a2a22; color: #f3c9a5; padding: 12px 14px; border-radius: 12px; font-size: 14px; margin: 10px 0; line-height: 1.4; }
+  .oculto { display: none !important; }
+  .sr { position: absolute; left: -9999px; }
+  footer { text-align: center; color: #6f685e; font-size: 12px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="data" id="hoje"></div>
+      <h1 id="titulo">Compromissos</h1>
+    </div>
+    <button class="atualizar" id="btnAtualizar" aria-label="Atualizar">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+  </header>
+
+  <div class="abas" role="tablist">
+    <button role="tab" id="abaC" class="ativa" aria-selected="true">Compromissos</button>
+    <button role="tab" id="abaP" aria-selected="false">Prazos</button>
+  </div>
+
+  <div id="erro" class="aviso oculto"></div>
+
+  <section id="telaC">
+    <div class="resumo">
+      <div class="card-n n1"><b id="cAtr">0</b><span>Atrasados</span></div>
+      <div class="card-n n2"><b id="cHoje">0</b><span>Hoje</span></div>
+      <div class="card-n n3"><b id="cProx">0</b><span>Próximos</span></div>
+    </div>
+    <div class="filtro">
+      <button id="fPend" class="ativa">Pendentes</button>
+      <button id="fFeitos">Feitos</button>
+    </div>
+    <div id="listaC"></div>
+  </section>
+
+  <section id="telaP" class="oculto">
+    <div class="resumo">
+      <div class="card-n n1"><b id="pVenc">0</b><span>Urgentes</span></div>
+      <div class="card-n n2"><b id="pSemana">0</b><span>Em até 7 dias</span></div>
+      <div class="card-n n3"><b id="pAbertos">0</b><span>Em aberto</span></div>
+    </div>
+    <div class="filtro">
+      <button id="fAbertos" class="ativa">Em aberto</button>
+      <button id="fConcl">Concluídos</button>
+    </div>
+    <div id="listaP"></div>
+  </section>
+
+  <footer>Lembretes do Renon · por Renon Martins</footer>
+</main>
+
+<div class="novo">
+  <form id="formC" autocomplete="off">
+    <div class="linha">
+      <label class="sr" for="cTexto">O que lembrar</label>
+      <input id="cTexto" class="grande" placeholder="Novo lembrete… ex: ligar para a Ana" maxlength="300">
+    </div>
+    <div class="linha">
+      <label class="sr" for="cQuando">Dia e hora</label>
+      <input id="cQuando" type="datetime-local" class="grande">
+      <button class="mais" aria-label="Adicionar lembrete">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b1a18" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </form>
+  <form id="formP" class="oculto" autocomplete="off">
+    <div class="linha">
+      <label class="sr" for="pDesc">Descrição do prazo</label>
+      <input id="pDesc" class="grande" placeholder="Ex: Notificação lote baldio Renon Martins" maxlength="300">
+    </div>
+    <div class="linha">
+      <label class="sr" for="pDias">Prazo em dias</label>
+      <input id="pDias" type="number" inputmode="numeric" min="1" max="999" placeholder="10" style="width: 72px">
+      <label class="sr" for="pTipo">Tipo de dias</label>
+      <select id="pTipo" style="width: 108px"><option value="corridos">corridos</option><option value="uteis">úteis</option></select>
+      <label class="sr" for="pInicio">Início</label>
+      <input id="pInicio" type="date" class="grande">
+      <button class="mais" aria-label="Adicionar prazo">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b1a18" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+    <div class="dica" id="pDica"></div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var API = 'https://proud-calendula-647244.hostingersite.com/webhook/lembretes-renon';
+  var params = new URLSearchParams(location.search);
+  var chave = params.get('k') || localStorage.getItem('lembretes_k') || '';
+  if (params.get('k')) localStorage.setItem('lembretes_k', params.get('k'));
+
+  var estado = { aba: 'C', filtroC: 'pend', filtroP: 'abertos', lembretes: [], prazos: [] };
+  var $ = function (id) { return document.getElementById(id); };
+  var DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var dois = function (n) { return (n < 10 ? '0' : '') + n; };
+  var diaISO = function (d) { return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()); };
+  var deISO = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  var inicioDia = function (d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  var difDias = function (a, b) { return Math.round((inicioDia(a) - inicioDia(b)) / 86400000); };
+  var ddmm = function (d) { return dois(d.getDate()) + '/' + dois(d.getMonth() + 1); };
+  var hhmm = function (d) { return dois(d.getHours()) + ':' + dois(d.getMinutes()); };
+  var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+
+  function hojeTexto() { var d = new Date(); return cap(DIAS[d.getDay()]) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; }
+
+  function chamar(dados) {
+    if (!chave) return Promise.reject(new Error('sem-chave'));
+    var q = new URLSearchParams(dados); q.set('k', chave);
+    return fetch(API + '?' + q.toString(), { cache: 'no-store' }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (!j) throw new Error('resposta');
+        if (!j.ok) throw new Error(j.erro || 'erro');
+        return j;
+      });
+    });
+  }
+
+  function mostrarErro(msg) { var e = $('erro'); if (!msg) { e.classList.add('oculto'); return; } e.textContent = msg; e.classList.remove('oculto'); }
+
+  function carregar() {
+    if (!chave) { mostrarErro('Abra o painel pelo link que o bot manda no Telegram (mande "painel" para ele).'); return; }
+    $('btnAtualizar').style.opacity = '0.5';
+    chamar({ acao: 'listar' }).then(function (j) {
+      estado.lembretes = j.lembretes || []; estado.prazos = j.prazos || [];
+      localStorage.setItem('lembretes_cache', JSON.stringify({ lembretes: estado.lembretes, prazos: estado.prazos }));
+      mostrarErro(''); desenhar();
+    }).catch(function () {
+      mostrarErro('Não consegui atualizar agora. Mostrando a última lista salva.');
+    }).then(function () { $('btnAtualizar').style.opacity = '1'; });
+  }
+
+  function icone(tipo) {
+    if (tipo === 'check') return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b1a18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+    return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function desenharLembretes() {
+    var agora = new Date();
+    var lista = estado.lembretes.map(function (r) { return Object.assign({}, r, { dt: new Date(r.quando) }); });
+    var pend = lista.filter(function (r) { return r.status === 'pendente'; });
+    $('cAtr').textContent = pend.filter(function (r) { return r.dt < agora; }).length;
+    $('cHoje').textContent = pend.filter(function (r) { return r.dt >= agora && difDias(r.dt, agora) === 0; }).length;
+    $('cProx').textContent = pend.filter(function (r) { return difDias(r.dt, agora) > 0; }).length;
+    var html = '';
+    if (estado.filtroC === 'pend') {
+      pend.sort(function (a, b) { return a.dt - b.dt; });
+      var grupos = [['Atrasado', 'var(--laranja)', []], ['Hoje', 'var(--verde)', []], ['Amanhã', 'var(--lilas)', []], ['Esta semana', 'var(--suave)', []], ['Mais adiante', 'var(--suave)', []]];
+      pend.forEach(function (r) {
+        var d = difDias(r.dt, agora);
+        var g = r.dt < agora ? 0 : d === 0 ? 1 : d === 1 ? 2 : d <= 7 ? 3 : 4;
+        grupos[g][2].push(r);
+      });
+      grupos.forEach(function (g) {
+        if (!g[2].length) return;
+        html += '<div class="grupo" style="color:' + g[1] + '">' + g[0] + '</div>';
+        g[2].forEach(function (r) {
+          var d = difDias(r.dt, agora);
+          var quando = d === 0 ? 'Hoje, ' + hhmm(r.dt) : d === 1 ? 'Amanhã, ' + hhmm(r.dt) : d === -1 ? 'Ontem, ' + hhmm(r.dt) : cap(DIAS[r.dt.getDay()]).slice(0, 3) + ', ' + ddmm(r.dt) + ', ' + hhmm(r.dt);
+          html += itemLembrete(r, quando, false);
+        });
+      });
+    } else {
+      var feitos = lista.filter(function (r) { return r.status === 'feito'; }).sort(function (a, b) { return b.dt - a.dt; });
+      if (feitos.length) html += '<div class="grupo" style="color:var(--verde)">Feitos</div>';
+      feitos.forEach(function (r) { html += itemLembrete(r, ddmm(r.dt) + ', ' + hhmm(r.dt), true); });
+    }
+    $('listaC').innerHTML = html || '<div class="vazio">' + (estado.filtroC === 'pend' ? 'Nada pendente. Mande um lembrete no Telegram ou escreva abaixo.' : 'Nada feito por aqui ainda.') + '</div>';
+  }
+  function itemLembrete(r, quando, feito) {
+    return '<div class="item' + (feito ? ' feito' : '') + '">' +
+      '<button class="check' + (feito ? ' on' : '') + '" data-l="' + r.id + '" data-st="' + (feito ? 'pendente' : 'feito') + '" aria-label="' + (feito ? 'Desmarcar ' : 'Marcar como feito: ') + esc(r.texto) + '">' + (feito ? icone('check') : '') + '</button>' +
+      '<div class="corpo"><div class="titulo">' + esc(r.texto) + '</div><div class="meta">' + quando + (r.origem ? ' · ' + esc(r.origem) : '') + '</div></div>' +
+      '<button class="apagar" data-l="' + r.id + '" data-st="excluido" aria-label="Apagar ' + esc(r.texto) + '">' + icone('lixo') + '</button></div>';
+  }
+
+  function desenharPrazos() {
+    var hoje = inicioDia(new Date());
+    var lista = estado.prazos.map(function (r) { var v = deISO(r.vencimento); var i = deISO(r.inicio); return Object.assign({}, r, { v: v, i: i, falta: difDias(v, hoje) }); });
+    var abertos = lista.filter(function (r) { return r.status === 'aberto'; });
+    $('pVenc').textContent = abertos.filter(function (r) { return r.falta <= 0; }).length;
+    $('pSemana').textContent = abertos.filter(function (r) { return r.falta > 0 && r.falta <= 7; }).length;
+    $('pAbertos').textContent = abertos.length;
+    var mostrar = estado.filtroP === 'abertos' ? abertos.sort(function (a, b) { return a.falta - b.falta; }) : lista.filter(function (r) { return r.status === 'concluido'; }).sort(function (a, b) { return b.v - a.v; });
+    var html = mostrar.map(function (r) {
+      var concl = r.status === 'concluido';
+      var total = Math.max(1, difDias(r.v, r.i));
+      var pct = Math.min(100, Math.max(0, Math.round(difDias(hoje, r.i) / total * 100)));
+      var cor = r.falta < 0 ? '#e58f6b' : r.falta <= 2 ? 'var(--laranja)' : r.falta <= 7 ? 'var(--lilas)' : 'var(--verde)';
+      var selo = concl ? 'Concluído' : r.falta < 0 ? 'Venceu há ' + (-r.falta) + (r.falta === -1 ? ' dia' : ' dias') : r.falta === 0 ? 'Vence hoje' : r.falta === 1 ? 'Vence amanhã' : 'Faltam ' + r.falta + ' dias';
+      return '<div class="item' + (concl ? ' feito' : '') + '">' +
+        '<button class="check' + (concl ? ' on' : '') + '" data-p="' + r.id + '" data-st="' + (concl ? 'aberto' : 'concluido') + '" aria-label="' + (concl ? 'Reabrir ' : 'Concluir: ') + esc(r.descricao) + '">' + (concl ? icone('check') : '') + '</button>' +
+        '<div class="corpo"><div class="titulo">' + esc(r.descricao) + '</div>' +
+        '<div class="meta">Início ' + ddmm(r.i) + ' · ' + r.dias + (r.tipo === 'uteis' ? ' dias úteis' : ' dias corridos') + ' · vence ' + cap(DIAS[r.v.getDay()]).slice(0, 3) + ' ' + ddmm(r.v) +
+        '<span class="selo" style="background:#2f2c28;color:' + (concl ? 'var(--verde)' : cor) + '">' + selo + '</span></div>' +
+        (concl ? '' : '<div class="barra"><i style="width:' + pct + '%;background:' + cor + '"></i></div>') +
+        '</div><button class="apagar" data-p="' + r.id + '" data-st="excluido" aria-label="Apagar ' + esc(r.descricao) + '">' + icone('lixo') + '</button></div>';
+    }).join('');
+    $('listaP').innerHTML = html || '<div class="vazio">' + (estado.filtroP === 'abertos' ? 'Nenhum prazo em aberto. Cadastre abaixo ou mande no Telegram: "prazo Notificação lote baldio 10D".' : 'Nenhum prazo concluído ainda.') + '</div>';
+  }
+
+  function desenhar() {
+    $('hoje').textContent = hojeTexto();
+    var c = estado.aba === 'C';
+    $('titulo').textContent = c ? 'Compromissos' : 'Prazos';
+    $('abaC').classList.toggle('ativa', c); $('abaP').classList.toggle('ativa', !c);
+    $('abaC').setAttribute('aria-selected', c); $('abaP').setAttribute('aria-selected', !c);
+    $('telaC').classList.toggle('oculto', !c); $('telaP').classList.toggle('oculto', c);
+    $('formC').classList.toggle('oculto', !c); $('formP').classList.toggle('oculto', c);
+    $('fPend').classList.toggle('ativa', estado.filtroC === 'pend'); $('fFeitos').classList.toggle('ativa', estado.filtroC !== 'pend');
+    $('fAbertos').classList.toggle('ativa', estado.filtroP === 'abertos'); $('fConcl').classList.toggle('ativa', estado.filtroP !== 'abertos');
+    desenharLembretes(); desenharPrazos(); dicaPrazo();
+  }
+
+  function calcVenc(inicio, dias, uteis) {
+    var d = new Date(inicio);
+    if (!uteis) { d.setDate(d.getDate() + dias); return d; }
+    var n = 0; while (n < dias) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w !== 0 && w !== 6) n++; }
+    return d;
+  }
+  function dicaPrazo() {
+    var dias = parseInt($('pDias').value, 10);
+    if (!(dias > 0) || !$('pInicio').value) { $('pDica').textContent = 'Ex: 10 dias corridos a partir de hoje. Dias úteis pulam sábados e domingos (feriados não).'; return; }
+    var v = calcVenc(deISO($('pInicio').value), dias, $('pTipo').value === 'uteis');
+    $('pDica').textContent = 'Vence ' + DIAS[v.getDay()] + ', ' + ddmm(v) + '/' + v.getFullYear();
+  }
+
+  function mudar(dados, local) {
+    local(); desenhar();
+    chamar(dados).catch(function () { mostrarErro('Não consegui salvar a mudança. Toque em atualizar e tente de novo.'); });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-st]');
+    if (!b) return;
+    var st = b.getAttribute('data-st');
+    if (st === 'excluido' && !confirm('Apagar este item?')) return;
+    if (b.hasAttribute('data-l')) {
+      var id = b.getAttribute('data-l');
+      mudar({ acao: 'statusLembrete', id: id, status: st }, function () {
+        estado.lembretes.forEach(function (r) { if (String(r.id) === id) r.status = st; });
+        estado.lembretes = estado.lembretes.filter(function (r) { return r.status !== 'excluido'; });
+      });
+    } else {
+      var pid = b.getAttribute('data-p');
+      mudar({ acao: 'statusPrazo', id: pid, status: st }, function () {
+        estado.prazos.forEach(function (r) { if (String(r.id) === pid) r.status = st; });
+        estado.prazos = estado.prazos.filter(function (r) { return r.status !== 'excluido'; });
+      });
+    }
+  });
+
+  $('abaC').onclick = function () { estado.aba = 'C'; localStorage.setItem('lembretes_aba', 'C'); desenhar(); };
+  $('abaP').onclick = function () { estado.aba = 'P'; localStorage.setItem('lembretes_aba', 'P'); desenhar(); };
+  $('fPend').onclick = function () { estado.filtroC = 'pend'; desenhar(); };
+  $('fFeitos').onclick = function () { estado.filtroC = 'feitos'; desenhar(); };
+  $('fAbertos').onclick = function () { estado.filtroP = 'abertos'; desenhar(); };
+  $('fConcl').onclick = function () { estado.filtroP = 'concl'; desenhar(); };
+  $('btnAtualizar').onclick = carregar;
+  ['pDias', 'pTipo', 'pInicio'].forEach(function (id) { $(id).addEventListener('input', dicaPrazo); $(id).addEventListener('change', dicaPrazo); });
+
+  function padraoQuando() { var d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return diaISO(d) + 'T' + hhmm(d); }
+  $('cQuando').value = padraoQuando();
+  $('pInicio').value = diaISO(new Date());
+
+  $('formC').onsubmit = function (e) {
+    e.preventDefault();
+    var texto = $('cTexto').value.trim(), quando = $('cQuando').value;
+    if (!texto || !quando) { mostrarErro('Escreva o lembrete e escolha o dia e a hora.'); return; }
+    chamar({ acao: 'novoLembrete', texto: texto, quando: quando }).then(function () {
+      $('cTexto').value = ''; $('cQuando').value = padraoQuando(); mostrarErro(''); carregar();
+    }).catch(function (er) { mostrarErro(er.message && er.message.length > 12 ? er.message : 'Não consegui salvar. Tente de novo.'); });
+  };
+  $('formP').onsubmit = function (e) {
+    e.preventDefault();
+    var desc = $('pDesc').value.trim(), dias = parseInt($('pDias').value, 10);
+    if (!desc || !(dias > 0)) { mostrarErro('Escreva a descrição e o prazo em dias.'); return; }
+    chamar({ acao: 'novoPrazo', descricao: desc, dias: dias, tipo: $('pTipo').value, inicio: $('pInicio').value }).then(function () {
+      $('pDesc').value = ''; $('pDias').value = ''; $('pInicio').value = diaISO(new Date()); mostrarErro(''); estado.filtroP = 'abertos'; carregar();
+    }).catch(function (er) { mostrarErro(er.message && er.message.length > 12 ? er.message : 'Não consegui salvar. Tente de novo.'); });
+  };
+
+  try { var c = JSON.parse(localStorage.getItem('lembretes_cache') || 'null'); if (c) { estado.lembretes = c.lembretes || []; estado.prazos = c.prazos || []; } } catch (e) {}
+  if (params.get('aba') === 'prazos' || localStorage.getItem('lembretes_aba') === 'P') estado.aba = 'P';
+  desenhar(); carregar();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) carregar(); });
+  setInterval(function () { if (!document.hidden) desenhar(); }, 60000);
+})();
+</script>
+</body>
+</html>
