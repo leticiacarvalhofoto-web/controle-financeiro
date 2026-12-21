@@ -100,3 +100,25 @@ describe('categorias v2: sem Presentes, Açougue depois de Mercado', () => {
     expect(await db.categories.get('presentes')).toBeUndefined();
   });
 });
+
+describe('categorias v3: Natal no lugar de uma categoria sem uso', () => {
+  it('troca a primeira candidata sem lançamentos (Pets) por Natal, no mesmo lugar', async () => {
+    await ensureSeed();
+    const outs = (await db.categories.orderBy('order').toArray()).filter(c => c.type === 'out');
+    const natal = outs.find(c => c.name === 'Natal');
+    expect(natal?.emoji).toBe('🎄');
+    expect(outs.find(c => c.id === 'pets')).toBeUndefined();
+    expect(outs).toHaveLength(16);
+  });
+  it('se Pets já foi usada, troca a próxima candidata sem uso', async () => {
+    await db.categories.bulkAdd((await import('./seed')).defaultCategories());
+    await (await import('./db')).setSetting('catsVersion', 2);
+    await addEntry({ type: 'out', amount: 3000, categoryId: 'pets', date: '2026-12-20' });
+    await ensureSeed();
+    await ensureSeed();
+    expect(await db.categories.get('pets')).toBeDefined();
+    expect(await db.categories.get('educacao')).toBeUndefined();
+    const natal = (await db.categories.toArray()).filter(c => c.name === 'Natal');
+    expect(natal).toHaveLength(1);
+  });
+});

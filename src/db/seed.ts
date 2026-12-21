@@ -30,7 +30,10 @@ const IN: SeedRow[] = [
   ['outros-in', 'Outros', '✨', '#c4c0b8'],
 ];
 
-const CATS_VERSION = 2;
+const CATS_VERSION = 3;
+
+// Ordem de preferência para dar lugar à categoria Natal (só se ainda não tiver lançamentos).
+const NATAL_CANDIDATES = ['pets', 'educacao', 'impostos', 'beleza', 'presentes', 'lazer', 'compras', 'assinaturas'];
 
 function build(out: SeedRow[]): Category[] {
   const make = (type: 'in' | 'out', offset: number) => ([id, name, emoji, color]: SeedRow, i: number): Category => ({
@@ -50,23 +53,43 @@ export function legacyCategoriesV1(): Category[] {
   return build(v1);
 }
 
+async function isUsed(categoryId: string): Promise<boolean> {
+  return (await db.entries.where('categoryId').equals(categoryId).count()) > 0
+    || (await db.recurrings.filter(r => r.categoryId === categoryId).count()) > 0;
+}
+
 /** Cria as categorias padrão na primeira vez e atualiza listas antigas. */
 export async function ensureSeed(): Promise<void> {
   await db.transaction('rw', db.categories, db.entries, db.recurrings, db.settings, async () => {
+    let version: number;
     if ((await db.categories.count()) === 0) {
       await db.categories.bulkAdd(defaultCategories());
-    } else if (((await getSetting<number>('catsVersion')) ?? 1) < 2) {
+      version = 2;
+    } else {
+      version = (await getSetting<number>('catsVersion')) ?? 1;
+    }
+    if (version < 2) {
       // v2: sai Presentes, entra Açougue depois de Mercado.
-      const defaults = defaultCategories();
-      for (const def of defaults.filter(c => c.type === 'out')) {
+      for (const def of defaultCategories().filter(c => c.type === 'out')) {
         const cur = await db.categories.get(def.id);
         if (cur) await db.categories.update(def.id, { order: def.order });
         else await db.categories.add(def);
       }
-      const used = (await db.entries.where('categoryId').equals('presentes').count()) > 0
-        || (await db.recurrings.filter(r => r.categoryId === 'presentes').count()) > 0;
-      if (used) await db.categories.update('presentes', { hidden: true, order: 50 });
+      if (await isUsed('presentes')) await db.categories.update('presentes', { hidden: true, order: 50 });
       else await db.categories.delete('presentes');
+    }
+    if (version < 3 && !(await db.categories.get('natal'))) {
+      // v3: Natal ocupa o lugar da primeira candidata ainda sem uso.
+      let order = 2.5;
+      for (const id of NATAL_CANDIDATES) {
+        const cat = await db.categories.get(id);
+        if (cat && !(await isUsed(id))) {
+          order = cat.order;
+          await db.categories.delete(id);
+          break;
+        }
+      }
+      await db.categories.add({ id: 'natal', name: 'Natal', emoji: '🎄', color: '#d98b8b', type: 'out', hidden: false, order });
     }
     await setSetting('catsVersion', CATS_VERSION);
   });
