@@ -29,3 +29,27 @@ describe('App', () => {
     expect(within(dialog).getByText('Salvar')).toBeDisabled();
   });
 });
+
+describe('toque duplo na categoria', () => {
+  it('com valor digitado, salva direto', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText('Novo lançamento'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Valor'), { target: { value: '89,90' } });
+    const tile = await within(dialog).findByText('Açougue');
+    fireEvent.click(tile);
+    fireEvent.click(tile);
+    expect(await screen.findByText('Saída lançada')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+  it('sem valor, não salva e avisa', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText('Novo lançamento'));
+    const dialog = await screen.findByRole('dialog');
+    const tile = await within(dialog).findByText('Mercado');
+    fireEvent.click(tile);
+    fireEvent.click(tile);
+    expect(await within(dialog).findByText('Digite o valor antes de salvar')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});

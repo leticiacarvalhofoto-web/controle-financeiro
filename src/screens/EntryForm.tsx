@@ -27,6 +27,7 @@ export function EntryForm({ categories, entry, startRecurring, onClose, onDone }
   const [repeat, setRepeat] = useState(!!startRecurring);
   const [freq, setFreq] = useState<Frequency>('monthly');
   const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState('');
 
   const cents = parseMoney(amount);
   const visible = useMemo(() => categories.filter(c => c.type === type && (!c.hidden || c.id === categoryId)), [categories, type, categoryId]);
@@ -37,10 +38,10 @@ export function EntryForm({ categories, entry, startRecurring, onClose, onDone }
     if (categories.find(c => c.id === categoryId)?.type !== t) setCategoryId('');
   }
 
-  async function save() {
-    if (!canSave || cents === null) return;
+  async function save(catId: string = categoryId) {
+    if (cents === null || !catId || !date || busy) return;
     setBusy(true);
-    const base = { type, amount: cents, categoryId, note: note.trim() };
+    const base = { type, amount: cents, categoryId: catId, note: note.trim() };
     try {
       if (entry) {
         await updateEntry(entry.id, { ...base, date, note: base.note || undefined });
@@ -86,7 +87,13 @@ export function EntryForm({ categories, entry, startRecurring, onClose, onDone }
           aria-label="Valor"
         />
       </div>
-      <CategoryGrid categories={visible} value={categoryId} onChange={setCategoryId} />
+      <CategoryGrid
+        categories={visible} value={categoryId}
+        onChange={id => { setCategoryId(id); setHint(''); }}
+        onDoubleTap={id => { if (cents === null) setHint('Digite o valor antes de salvar'); else void save(id); }}
+      />
+      {hint ? <p className="error" style={{ textAlign: 'center' }}>{hint}</p>
+        : !entry && <p className="muted small" style={{ textAlign: 'center', margin: '8px 0 0' }}>Dica: toque duas vezes na categoria para salvar na hora.</p>}
       <div className="fields">
         <div className="field">
           <label htmlFor="note">Descrição</label>
@@ -118,7 +125,7 @@ export function EntryForm({ categories, entry, startRecurring, onClose, onDone }
             : 'Fica como "a pagar" até a data; aí é só tocar em Paguei.'}
         </p>
       )}
-      <button className="btn" disabled={!canSave} onClick={save}>Salvar</button>
+      <button className="btn" disabled={!canSave} onClick={() => save()}>Salvar</button>
       {entry && <button className="btn danger" onClick={remove}>Apagar lançamento</button>}
     </Sheet>
   );

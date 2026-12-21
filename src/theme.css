@@ -133,7 +133,7 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
 .type-toggle button.on.out { background: var(--out-soft); color: var(--out); }
 .type-toggle button.on.in { background: var(--in-soft); color: var(--in); }
 .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.cat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 14px; background: var(--card); font-size: 11px; line-height: 1.15; text-align: center; min-height: 64px; border: 2px solid transparent; }
+.cat { touch-action: manipulation; -webkit-user-select: none; user-select: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 14px; background: var(--card); font-size: 11px; line-height: 1.15; text-align: center; min-height: 64px; border: 2px solid transparent; }
 .cat .e { font-size: 21px; }
 .cat.on { border-color: var(--ink); }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); padding: 12px 14px; min-height: 52px; }
