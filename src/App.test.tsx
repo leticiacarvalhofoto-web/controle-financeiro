@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import App from './App';
 import { resetDb } from './db/db';
 
@@ -51,5 +51,25 @@ describe('toque duplo na categoria', () => {
     fireEvent.click(tile);
     expect(await within(dialog).findByText('Digite o valor antes de salvar')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('lançar a partir do aviso do banco', () => {
+  it('link do Atalhos abre o formulário já preenchido', async () => {
+    window.location.hash = '#lancar?texto=' + encodeURIComponent('Pix enviado: R$ 45,90 para Maria');
+    render(<App />);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText('Valor')).toHaveValue('45,90');
+    expect(within(dialog).getByLabelText('Descrição')).toHaveValue('Maria');
+    expect(window.location.hash).toBe('');
+  });
+  it('botão Colar do aviso preenche com o texto copiado', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: () => Promise.resolve('Compra aprovada de R$ 89,90 em ACOUGUE BOI') } });
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText('Novo lançamento'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByText(/Colar do aviso/));
+    await waitFor(() => expect(within(dialog).getByLabelText('Valor')).toHaveValue('89,90'));
+    expect(within(dialog).getByLabelText('Descrição')).toHaveValue('ACOUGUE BOI');
   });
 });

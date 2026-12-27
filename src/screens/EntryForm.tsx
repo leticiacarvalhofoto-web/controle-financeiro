@@ -5,6 +5,7 @@ import { CategoryGrid } from '../components/CategoryGrid';
 import { centsToInput, parseMoney } from '../domain/money';
 import { todayISO } from '../domain/dates';
 import type { Category, Entry, EntryType, Frequency } from '../domain/types';
+import { parseNotificationText, type Prefill } from '../domain/notification';
 import { addEntry, addPaidRecurring, addRecurring, deleteEntry, restoreEntry, updateEntry } from '../db/actions';
 
 export const FREQ_LABEL: Record<Frequency, string> = { weekly: 'Toda semana', monthly: 'Todo mês', yearly: 'Todo ano' };
@@ -13,17 +14,18 @@ interface Props {
   categories: Category[];
   entry?: Entry;
   startRecurring?: boolean;
+  prefill?: Prefill;
   onClose: () => void;
   onDone: (msg: string, undo?: () => void) => void;
 }
 
-export function EntryForm({ categories, entry, startRecurring, onClose, onDone }: Props) {
+export function EntryForm({ categories, entry, startRecurring, prefill, onClose, onDone }: Props) {
   const today = todayISO();
-  const [amount, setAmount] = useState(entry ? centsToInput(entry.amount) : '');
+  const [amount, setAmount] = useState(entry ? centsToInput(entry.amount) : prefill?.amount ? centsToInput(prefill.amount) : '');
   const [type, setType] = useState<EntryType>(entry?.type ?? 'out');
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? '');
   const [date, setDate] = useState(entry?.date ?? today);
-  const [note, setNote] = useState(entry?.note ?? '');
+  const [note, setNote] = useState(entry?.note ?? prefill?.note ?? '');
   const [repeat, setRepeat] = useState(!!startRecurring);
   const [freq, setFreq] = useState<Frequency>('monthly');
   const [busy, setBusy] = useState(false);
@@ -32,6 +34,18 @@ export function EntryForm({ categories, entry, startRecurring, onClose, onDone }
   const cents = parseMoney(amount);
   const visible = useMemo(() => categories.filter(c => c.type === type && (!c.hidden || c.id === categoryId)), [categories, type, categoryId]);
   const canSave = cents !== null && !!categoryId && !!date && !busy;
+
+  async function pasteFromNotice() {
+    try {
+      const p = parseNotificationText(await navigator.clipboard.readText());
+      if (!p.amount) { setHint('Não achei um valor em R$ no texto copiado'); return; }
+      setAmount(centsToInput(p.amount));
+      if (p.note) setNote(p.note);
+      setHint('');
+    } catch {
+      setHint('Não consegui ler o texto copiado');
+    }
+  }
 
   function switchType(t: EntryType) {
     setType(t);
@@ -87,6 +101,9 @@ export function EntryForm({ categories, entry, startRecurring, onClose, onDone }
           aria-label="Valor"
         />
       </div>
+      {!entry && typeof navigator !== 'undefined' && !!navigator.clipboard && (
+        <button type="button" className="link" style={{ display: 'block', margin: '-4px auto 10px' }} onClick={pasteFromNotice}>📋 Colar do aviso do banco</button>
+      )}
       <CategoryGrid
         categories={visible} value={categoryId}
         onChange={id => { setCategoryId(id); setHint(''); }}

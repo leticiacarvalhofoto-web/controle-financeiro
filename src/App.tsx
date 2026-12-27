@@ -13,9 +13,10 @@ import { addDays } from './domain/dates';
 import { useToday } from './lib/useToday';
 import { collectDues } from './domain/recurrence';
 import type { Entry, Recurring } from './domain/types';
+import { parseLaunchHash, type Prefill } from './domain/notification';
 
 type SheetState =
-  | { kind: 'entry'; entry?: Entry; recurring?: boolean }
+  | { kind: 'entry'; entry?: Entry; recurring?: boolean; prefill?: Prefill }
   | { kind: 'pay'; rec: Recurring }
   | { kind: 'rec'; rec: Recurring }
   | null;
@@ -31,6 +32,20 @@ export default function App() {
   const toastTimer = useRef<number>();
 
   useEffect(() => { void ensureSeed(); }, []);
+
+  // Link vindo do app Atalhos: #lancar?texto=... ou #lancar?valor=..&desc=..
+  useEffect(() => {
+    const check = () => {
+      const prefill = parseLaunchHash(window.location.hash);
+      if (!prefill) return;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      setSheetRaw({ kind: 'entry', prefill });
+    };
+    check();
+    window.addEventListener('hashchange', check);
+    document.addEventListener('visibilitychange', check);
+    return () => { window.removeEventListener('hashchange', check); document.removeEventListener('visibilitychange', check); };
+  }, []);
 
   const categories = useCategories();
   const entries = useEntries();
@@ -74,7 +89,7 @@ export default function App() {
       <TabBar tab={tab} onTab={setTab} onAdd={() => setSheet({ kind: 'entry' })} overdue={overdue} />
 
       {sheet?.kind === 'entry' && (
-        <EntryForm categories={categories} entry={sheet.entry} startRecurring={sheet.recurring} onClose={() => setSheet(null)} onDone={notify} />
+        <EntryForm categories={categories} entry={sheet.entry} startRecurring={sheet.recurring} prefill={sheet.prefill} onClose={() => setSheet(null)} onDone={notify} />
       )}
       {sheet?.kind === 'pay' && (
         <PaySheet rec={sheet.rec} cat={catById.get(sheet.rec.categoryId)} onClose={() => setSheet(null)} onDone={notify} />
