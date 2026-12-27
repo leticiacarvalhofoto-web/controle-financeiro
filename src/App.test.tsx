@@ -72,4 +72,13 @@ describe('lançar a partir do aviso do banco', () => {
     await waitFor(() => expect(within(dialog).getByLabelText('Valor')).toHaveValue('89,90'));
     expect(within(dialog).getByLabelText('Descrição')).toHaveValue('');
   });
+  it('Colar fica sempre em Saída, mesmo com texto de Pix recebido', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: () => Promise.resolve('Pix recebido de R$ 483,84') } });
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText('Novo lançamento'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByText(/Colar do aviso/));
+    await waitFor(() => expect(within(dialog).getByLabelText('Valor')).toHaveValue('483,84'));
+    expect(within(dialog).getByText('Saída')).toHaveClass('on');
+  });
 });

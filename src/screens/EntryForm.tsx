@@ -40,7 +40,7 @@ export function EntryForm({ categories, entry, startRecurring, prefill, onClose,
       const p = parseNotificationText(await navigator.clipboard.readText());
       if (!p.amount) { setHint('Não achei um valor em R$ no texto copiado'); return; }
       setAmount(centsToInput(p.amount));
-      if (p.type) switchType(p.type);
+      switchType('out');
       setHint('');
     } catch {
       setHint('Não consegui ler o texto copiado');
