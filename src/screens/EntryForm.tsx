@@ -89,6 +89,9 @@ export function EntryForm({ categories, entry, startRecurring, prefill, onClose,
 
   return (
     <Sheet title={entry ? 'Editar lançamento' : repeat ? 'Nova recorrente' : 'Novo lançamento'} onClose={onClose}>
+      {!entry && typeof navigator !== 'undefined' && !!navigator.clipboard && (
+        <button type="button" className="paste-btn" onClick={pasteFromNotice}>📋 Colar do aviso do banco</button>
+      )}
       <div className="type-toggle">
         <button type="button" className={`out${type === 'out' ? ' on' : ''}`} onClick={() => switchType('out')}>Saída</button>
         <button type="button" className={`in${type === 'in' ? ' on' : ''}`} onClick={() => switchType('in')}>Entrada</button>
@@ -96,14 +99,11 @@ export function EntryForm({ categories, entry, startRecurring, prefill, onClose,
       <div className="amount-wrap">
         <span className="cur">R$</span>
         <input
-          className="amount-input" inputMode="decimal" placeholder="0,00" autoFocus={!entry}
+          className="amount-input" inputMode="decimal" placeholder="0,00"
           value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
           aria-label="Valor"
         />
       </div>
-      {!entry && typeof navigator !== 'undefined' && !!navigator.clipboard && (
-        <button type="button" className="link" style={{ display: 'block', margin: '-4px auto 10px' }} onClick={pasteFromNotice}>📋 Colar do aviso do banco</button>
-      )}
       <CategoryGrid
         categories={visible} value={categoryId}
         onChange={id => { setCategoryId(id); setHint(''); }}
