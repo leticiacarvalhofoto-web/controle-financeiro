@@ -60,7 +60,7 @@ describe('lançar a partir do aviso do banco', () => {
     render(<App />);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByLabelText('Valor')).toHaveValue('45,90');
-    expect(within(dialog).getByLabelText('Descrição')).toHaveValue('Maria');
+    expect(within(dialog).getByLabelText('Descrição')).toHaveValue('');
     expect(window.location.hash).toBe('');
   });
   it('botão Colar do aviso preenche com o texto copiado', async () => {
@@ -70,6 +70,6 @@ describe('lançar a partir do aviso do banco', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByText(/Colar do aviso/));
     await waitFor(() => expect(within(dialog).getByLabelText('Valor')).toHaveValue('89,90'));
-    expect(within(dialog).getByLabelText('Descrição')).toHaveValue('ACOUGUE BOI');
+    expect(within(dialog).getByLabelText('Descrição')).toHaveValue('');
   });
 });

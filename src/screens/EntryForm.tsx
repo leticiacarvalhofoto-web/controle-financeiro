@@ -22,10 +22,10 @@ interface Props {
 export function EntryForm({ categories, entry, startRecurring, prefill, onClose, onDone }: Props) {
   const today = todayISO();
   const [amount, setAmount] = useState(entry ? centsToInput(entry.amount) : prefill?.amount ? centsToInput(prefill.amount) : '');
-  const [type, setType] = useState<EntryType>(entry?.type ?? 'out');
+  const [type, setType] = useState<EntryType>(entry?.type ?? prefill?.type ?? 'out');
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? '');
   const [date, setDate] = useState(entry?.date ?? today);
-  const [note, setNote] = useState(entry?.note ?? prefill?.note ?? '');
+  const [note, setNote] = useState(entry?.note ?? '');
   const [repeat, setRepeat] = useState(!!startRecurring);
   const [freq, setFreq] = useState<Frequency>('monthly');
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ export function EntryForm({ categories, entry, startRecurring, prefill, onClose,
       const p = parseNotificationText(await navigator.clipboard.readText());
       if (!p.amount) { setHint('Não achei um valor em R$ no texto copiado'); return; }
       setAmount(centsToInput(p.amount));
-      if (p.note) setNote(p.note);
+      if (p.type) switchType(p.type);
       setHint('');
     } catch {
       setHint('Não consegui ler o texto copiado');
