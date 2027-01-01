@@ -22,7 +22,7 @@ interface Props {
 export function EntryForm({ categories, entry, startRecurring, prefill, onClose, onDone }: Props) {
   const today = todayISO();
   const [amount, setAmount] = useState(entry ? centsToInput(entry.amount) : prefill?.amount ? centsToInput(prefill.amount) : '');
-  const [type, setType] = useState<EntryType>(entry?.type ?? prefill?.type ?? 'out');
+  const [type, setType] = useState<EntryType>(entry?.type ?? 'out');
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? '');
   const [date, setDate] = useState(entry?.date ?? today);
   const [note, setNote] = useState(entry?.note ?? '');

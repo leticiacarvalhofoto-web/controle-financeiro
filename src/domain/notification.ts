@@ -50,3 +50,10 @@ export function parseLaunchHash(hash: string): Prefill | null {
   if (d) out.note = d;
   return out;
 }
+
+/** Converte o link do app instalado (financas://lancar?...) no hash que o app já entende. */
+export function launchUrlToHash(url: string): string | null {
+  const m = /^financas:\/*([^?#]*)(\?[^#]*)?/i.exec(url.trim());
+  if (!m || m[1].replace(/\/+$/, '') !== 'lancar') return null;
+  return '#lancar' + (m[2] ?? '');
+}

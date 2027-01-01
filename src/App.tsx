@@ -13,7 +13,9 @@ import { addDays } from './domain/dates';
 import { useToday } from './lib/useToday';
 import { collectDues } from './domain/recurrence';
 import type { Entry, Recurring } from './domain/types';
-import { parseLaunchHash, type Prefill } from './domain/notification';
+import { parseLaunchHash, launchUrlToHash, type Prefill } from './domain/notification';
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
 
 type SheetState =
   | { kind: 'entry'; entry?: Entry; recurring?: boolean; prefill?: Prefill }
@@ -42,9 +44,21 @@ export default function App() {
       setSheetRaw({ kind: 'entry', prefill });
     };
     check();
+    // App instalado (SideStore): o Atalhos abre financas://lancar?texto=...
+    const openUrl = (url?: string) => {
+      const hash = url ? launchUrlToHash(url) : null;
+      if (!hash) return;
+      const prefill = parseLaunchHash(hash);
+      if (prefill) setSheetRaw({ kind: 'entry', prefill });
+    };
+    let removeNative: (() => void) | undefined;
+    if (Capacitor.isNativePlatform()) {
+      void NativeApp.getLaunchUrl().then(r => openUrl(r?.url));
+      void NativeApp.addListener('appUrlOpen', e => openUrl(e.url)).then(h => { removeNative = () => { void h.remove(); }; });
+    }
     window.addEventListener('hashchange', check);
     document.addEventListener('visibilitychange', check);
-    return () => { window.removeEventListener('hashchange', check); document.removeEventListener('visibilitychange', check); };
+    return () => { removeNative?.(); window.removeEventListener('hashchange', check); document.removeEventListener('visibilitychange', check); };
   }, []);
 
   const categories = useCategories();

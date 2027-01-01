@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseNotificationText, parseLaunchHash } from './notification';
+import { parseNotificationText, parseLaunchHash, launchUrlToHash } from './notification';
 
 describe('parseNotificationText', () => {
   it('Pix enviado', () =>
@@ -46,4 +46,21 @@ describe('formatos Sicredi e InfinitePay', () => {
       .toEqual({ type: 'in', amount: 50000, note: 'EMPRESA EXEMPLO LTDA' }));
   it('propaganda sem centavos não vira lançamento', () =>
     expect(parseNotificationText('Faltam R$ 11.903 em vendas no cartão pra renovar seu plano.')).toEqual({}));
+});
+
+describe('launchUrlToHash (app instalado)', () => {
+  it('converte financas://lancar?texto= em hash de lançamento', () => {
+    const url = 'financas://lancar?texto=' + encodeURIComponent('Pix recebido de R$ 1,00! Você recebeu um Pix');
+    const hash = launchUrlToHash(url);
+    expect(hash).toBe('#lancar?texto=' + encodeURIComponent('Pix recebido de R$ 1,00! Você recebeu um Pix'));
+    expect(parseLaunchHash(hash!)?.amount).toBe(100);
+  });
+  it('aceita financas:lancar e financas:///lancar', () => {
+    expect(launchUrlToHash('financas:lancar?valor=5')).toBe('#lancar?valor=5');
+    expect(launchUrlToHash('financas:///lancar?valor=5')).toBe('#lancar?valor=5');
+  });
+  it('ignora outros esquemas e caminhos', () => {
+    expect(launchUrlToHash('https://exemplo.com/lancar?valor=5')).toBeNull();
+    expect(launchUrlToHash('financas://outra')).toBeNull();
+  });
 });

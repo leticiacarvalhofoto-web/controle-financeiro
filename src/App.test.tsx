@@ -81,4 +81,11 @@ describe('lançar a partir do aviso do banco', () => {
     await waitFor(() => expect(within(dialog).getByLabelText('Valor')).toHaveValue('483,84'));
     expect(within(dialog).getByText('Saída')).toHaveClass('on');
   });
+  it('link de aviso de Pix recebido abre em Saída', async () => {
+    window.location.hash = '#lancar?texto=' + encodeURIComponent('Pix recebido de R$ 2,50');
+    render(<App />);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText('Valor')).toHaveValue('2,50');
+    expect(within(dialog).getByText('Saída')).toHaveClass('on');
+  });
 });
